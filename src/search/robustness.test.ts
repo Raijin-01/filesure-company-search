@@ -68,3 +68,35 @@ test('a transposed former name keeps the original alias', () => {
     field: 'oldName', matchedValue: 'Everline Foods Pvt Ltd', approximate: true,
   })
 })
+
+test.each(['name', 'oldName'] as const)('recovers second-word deletions in %s', field => {
+  let misses = 0
+  for (const company of companies) {
+    const name = company[field]
+    if (!name) continue
+    const [first, second, ...rest] = name.split(' ')
+    for (let i = 0; i < second.length; i++) {
+      const shortened = second.slice(0, i) + second.slice(i + 1)
+      if (!ids([first, shortened, ...rest].join(' ')).includes(company.companyNumber)) misses++
+    }
+  }
+  expect(misses).toBe(0)
+})
+
+test.each(['Devgiri Ago', 'Devgiri Aro', 'Gro Devgiri'])('one missing letter with context: %s', query => {
+  expect(ids(query).sort()).toEqual(ids('Devgiri Agro').sort())
+  expect(search(query).every(hit => hit.kind === 'fuzzy' && hit.approximate)).toBe(true)
+})
+
+test('short deletion matches are generic and preserve historical attribution', () => {
+  const custom = createSearch([{ ...companies[0], name: 'Delta Labs Limited', oldName: null }])
+  expect(custom('Delta Lbs')).toHaveLength(1)
+  expect(search('Parvatiya Aro Pvt Ltd')).toContainEqual(expect.objectContaining({
+    field: 'oldName', matchedValue: 'Parvatiya Agro Pvt Ltd', approximate: true,
+  }))
+})
+
+test.each(['Ago', 'Aro', 'Gro', 'Ago Pvt Ltd', 'Agro Ago', 'Devgrii Ago', 'Devgiri Axo', 'Girnar Nfr', 'Devgiri Agx'])(
+  'no short fuzzy match without exact context and a single deletion: %s',
+  query => expect(search(query)).toEqual([]),
+)
