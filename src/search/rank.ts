@@ -12,11 +12,13 @@ export type Hit = {
   matchedValue: string
   approximate: boolean
   score?: number
+  sameForm?: boolean
 }
 
 function compare(a: Hit, b: Hit) {
   return priority[a.kind] - priority[b.kind]
     || (a.score ?? 0) - (b.score ?? 0)
+    || Number(!!b.sameForm) - Number(!!a.sameForm)
     || Number(a.field === 'oldName') - Number(b.field === 'oldName')
     || a.company.name.localeCompare(b.company.name, 'en')
     || a.company.companyNumber.localeCompare(b.company.companyNumber, 'en')

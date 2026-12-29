@@ -1,8 +1,9 @@
 import type { Company } from '../data/companies.ts'
-import { meaningful, nameKey, normalize } from './normalize.ts'
+import { meaningful, nameKey, normalize, repairSuffix } from './normalize.ts'
 import { buildIndex } from './index.ts'
 import { matchName, passes, type Filters } from './match.ts'
-import { fuzzyMatcher, oneEdit } from './fuzzy.ts'
+import { fuzzyMatcher } from './fuzzy.ts'
+import { oneEdit } from './edit.ts'
 import { rank, type Hit } from './rank.ts'
 
 export const defaultThreshold = 0.3
@@ -34,10 +35,11 @@ export function createSearch(companies: readonly Company[], threshold = defaultT
             kind: 'suggestion', approximate: true })
         }
       }
-      return rank(suggestions).slice(0, 5)
+      return rank(suggestions)
     }
 
-    const key = nameKey(literal)
+    const original = nameKey(literal)
+    const key = repairSuffix(original, vocabulary)
     const words = meaningful(key)
     if (!words.length) return []
     const hits: Hit[] = []
@@ -45,7 +47,7 @@ export function createSearch(companies: readonly Company[], threshold = defaultT
       const { company, field, matchedValue } = entry
       if (!passes(company, filters)) continue
       const kind = matchName(entry, literal, key, words)
-      if (kind) hits.push({ company, field, matchedValue, kind, approximate: false })
+      if (kind) hits.push({ company, field, matchedValue, kind, approximate: key !== original })
     }
     if (hits.length) return rank(hits)
 
@@ -56,9 +58,12 @@ export function createSearch(companies: readonly Company[], threshold = defaultT
       if (!passes(company, filters)) continue
       const score = scoreFor(entry.words)
       if (score !== undefined) {
-        hits.push({ company, field, matchedValue, kind: 'fuzzy', approximate: true, score })
+        // At equal typo cost prefer the requested legal form and word count.
+        const sameForm = key.endsWith(' limited') && words.length === entry.words.length
+          && key.endsWith(' private limited') === entry.key.endsWith(' private limited')
+        hits.push({ company, field, matchedValue, kind: 'fuzzy', approximate: true, score, sameForm })
       }
     }
-    return rank(hits).slice(0, 5)
+    return rank(hits)
   }
 }

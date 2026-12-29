@@ -19,7 +19,7 @@ Open the local URL printed by Vite. Stop the server with Ctrl+C. No .env file, A
 - React and TypeScript render the interface. Vite builds the static site into dist.
 - Papa Parse reads the supplied CSV. Fuse.js supports fuzzy name matching.
 - npm test runs Vitest. npm run check also type-checks and builds. The GitHub workflow runs these checks on each push and pull request.
-- The original CSV is tracked at data/companies.csv. Run node scripts/evaluate.mjs to reproduce the search evaluation.
+- The original CSV is tracked at data/companies.csv. Run `node scripts/evaluate.mjs` for the original evaluation and `node scripts/robustness.mjs` for the [directory-wide checks](docs/search-robustness.md).
 - Keep original Markdown conversation exports in ai-chats/ before submitting. Keep secrets out of all project conversations.
 
 ## Folder guide

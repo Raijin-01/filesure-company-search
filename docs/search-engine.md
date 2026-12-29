@@ -23,7 +23,7 @@ const hits = search('Harbourly Electricals Private Limited', {
 })
 ```
 
-This returns Manthan Logistics Private Limited, number `U16488TG1997PTC100685`. The hit has `kind: 'historical'`, `field: 'oldName'`, the original alias in `matchedValue`, and `approximate: false`. Render the registered spelling from `company.name`. Show the alias when it explains the match. Both fuzzy names and number suggestions are marked approximate. Only fuzzy hits have a numeric score, where lower is closer.
+This returns Manthan Logistics Private Limited, number `U16488TG1997PTC100685`. The hit has `kind: 'historical'`, `field: 'oldName'`, the original alias in `matchedValue`, and `approximate: false`. Render the registered spelling from `company.name`. Show the alias when it explains the match. Fuzzy names, corrected suffixes and number suggestions are marked approximate. Only fuzzy hits have a numeric score, where lower is closer.
 
 ### Data and indexing
 
@@ -35,15 +35,17 @@ This returns Manthan Logistics Private Limited, number `U16488TG1997PTC100685`. 
 
 [search.ts](../src/search/search.ts) routes queries. [rank.ts](../src/search/rank.ts) orders hits and retains the best reason per company number. Distinct numbers always remain distinct.
 
-1. Exact number wins. Digit-bearing queries use the number path because no name in this snapshot contains digits. Ignore whitespace and case. On a miss, consider only 20–22 alphanumeric characters. [fuzzy.ts](../src/search/fuzzy.ts) skips one mismatch and compares the remaining tails, accepting a single insertion, deletion or substitution. A transposition costs two edits. Short number fragments give no suggestions.
+1. Exact number wins. Digit-bearing queries use the number path because no name in this snapshot contains digits. Ignore whitespace and case. On a miss, consider only 20–22 alphanumeric characters. [edit.ts](../src/search/edit.ts) accepts one insertion, deletion, substitution or adjacent swap. Short number fragments give no suggestions.
 2. Exact registered spelling precedes exact historical spelling. For Harbourly Electricals Private Limited the current Rajasthan record comes first without filters.
 3. Exact historical spelling precedes normalized names. For Aarohan Foods Pvt Ltd the two exact historical hits precede both registrations ending in Private Limited. For Quillon Packaging Pvt. Ltd. the periods make both matches normalized, so the current record wins.
 4. Normalized equality precedes a full-name prefix, then unordered meaningful words. Private and Limited are excluded at the word stage. The last word of a multiword query may be a prefix of at least three characters. A suffix-only or punctuation-only query returns nothing. Empty or whitespace-only input returns the filtered directory. Inputs over 128 characters after whitespace cleanup return nothing.
-5. If direct matches are absent, Fuse searches unknown words of length 4–32 against the vocabulary. Known words must match exactly. All words must match the same name entry. Require each score and the relative length difference (absolute length gap divided by query word length) to be at most 0.30. Average the best per-word scores. Return up to five fuzzy hits or number suggestions.
+5. If direct matches are absent, Fuse searches unknown words of length 4–32 against the vocabulary. Known words must match exactly. All words must match the same name entry. Require each score and the relative length difference (absolute length gap divided by query word length) to be at most 0.30. Average the best per-word scores. A verified adjacent swap costs one edit divided by word length. Return all ranked matches.
 
-Within a tier, break ties by fuzzy score when present, current before former, then registered name and number using English collation. This keeps the ordering stable when input rows are reversed.
+Within a tier, break ties by fuzzy score when present, matching legal form and word count for fuzzy full names, current before former, then registered name and number using English collation. This keeps the ordering stable when input rows are reversed.
 
-## Evaluation
+## Phase 2 baseline evaluation (2dbf35a)
+
+See [Phase 2.1 robustness results](search-robustness.md) for the current measurements and suffix correction rules.
 
 [Hand-labeled cases](../src/search/scenarios.ts) were committed in `4a62925` before implementation. The 44 positive queries contain 72 target occurrences, counting a number again when it is relevant to another query. They include 28 single-target queries and 16 multi-target queries. The 12 unrelated queries include plausible near misses. Seven additional boundary inputs, empty directory queries and regression probes are tested separately.
 
