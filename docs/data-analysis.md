@@ -4,16 +4,16 @@
 
 ## Reproduce the analysis
 
-Place the supplied original at `data/companies.csv` in a checkout with Node 24. From the repository root run
+The supplied original is at `data/companies.csv` in a checkout with Node 24. From the repository root run
 
 ```sh
 npm ci
 node scripts/analyze.mjs
 ```
 
-The input is supplied separately. Its SHA-256 is `fad7d590ec092e0fd3c67a2cd499b39f7e7a84906cfc5357fde6277b1a572e09`. Compare the printed digest before comparing counts. Node 24.11.1 may print an experimental SQLite warning.
+The input is tracked as of Phase 2. Its SHA-256 is `fad7d590ec092e0fd3c67a2cd499b39f7e7a84906cfc5357fde6277b1a572e09`. Compare the printed digest before comparing counts. Node 24.11.1 may print an experimental SQLite warning.
 
-JavaScript decodes UTF-8 strictly and Papa Parse reads comma-delimited strings. The TypeScript checks in [profile.ts](../scripts/profile.ts) profile each record. [analyze.mjs](../scripts/analyze.mjs) runs SQLite SQL in memory, including group counts and a self-join across different numbers. No database file or transformed CSV is written. Parse and header errors stop the run. A wrong record count or row validation error sets a failing exit code. Width errors exclude that row from SQL, so resolve errors before interpreting counts.
+JavaScript decodes UTF-8 strictly and Papa Parse reads comma-delimited strings. The TypeScript checks in [profile.ts](../src/data/profile.ts) profile each record. [analyze.mjs](../scripts/analyze.mjs) runs SQLite SQL in memory, including group counts and a self-join across different numbers. No database file or transformed CSV is written. Parse and header errors stop the run. A wrong record count or row validation error sets a failing exit code. Width errors exclude that row from SQL, so resolve errors before interpreting counts.
 
 ## Structure and quality
 

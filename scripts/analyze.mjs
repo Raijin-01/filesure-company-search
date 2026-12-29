@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import Papa from 'papaparse'
-import { columns, issues } from './profile.ts'
+import { columns, issues } from '../src/data/profile.ts'
 
 const bytes = readFileSync(new URL('../data/companies.csv', import.meta.url))
 const source = new TextDecoder('utf-8', { fatal: true }).decode(bytes)

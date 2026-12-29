@@ -17,9 +17,9 @@ Open the local URL printed by Vite. Stop the server with Ctrl+C. No .env file, A
 ## Development
 
 - React and TypeScript render the interface. Vite builds the static site into dist.
-- Papa Parse and Fuse.js are installed for the upcoming CSV importer and fuzzy matching.
+- Papa Parse reads the supplied CSV. Fuse.js supports fuzzy name matching.
 - npm test runs Vitest. npm run check also type-checks and builds. The GitHub workflow runs these checks on each push and pull request.
-- Place the original CSV at data/companies.csv. Read AGENTS.md and PLAN.md before implementing the importer.
+- The original CSV is tracked at data/companies.csv. Read AGENTS.md and PLAN.md before implementing the importer.
 - Keep original Markdown conversation exports in ai-chats/ before submitting. Keep secrets out of all project conversations.
 
 ## Folder guide
