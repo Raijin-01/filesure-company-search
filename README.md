@@ -1,6 +1,6 @@
 # FileSure company search
 
-Development starter for the FileSure take-home. The preview confirms the app runs. The directory, ranking and filters are planned in PLAN.md.
+The [search engine](docs/search-engine.md) and CSV loader are ready for integration. The preview still shows the starter page.
 
 ## Local setup
 
@@ -19,7 +19,7 @@ Open the local URL printed by Vite. Stop the server with Ctrl+C. No .env file, A
 - React and TypeScript render the interface. Vite builds the static site into dist.
 - Papa Parse reads the supplied CSV. Fuse.js supports fuzzy name matching.
 - npm test runs Vitest. npm run check also type-checks and builds. The GitHub workflow runs these checks on each push and pull request.
-- The original CSV is tracked at data/companies.csv. Read AGENTS.md and PLAN.md before implementing the importer.
+- The original CSV is tracked at data/companies.csv. Run node scripts/evaluate.mjs to reproduce the search evaluation.
 - Keep original Markdown conversation exports in ai-chats/ before submitting. Keep secrets out of all project conversations.
 
 ## Folder guide
