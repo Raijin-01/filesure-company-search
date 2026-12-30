@@ -6,6 +6,7 @@ import { fuzzyMatcher } from './fuzzy.ts'
 import { oneEdit } from './edit.ts'
 import { rank, type Hit } from './rank.ts'
 
+export const maxQueryLength = 128
 export const defaultThreshold = 0.3
 
 export function createSearch(companies: readonly Company[], threshold = defaultThreshold) {
@@ -19,7 +20,7 @@ export function createSearch(companies: readonly Company[], threshold = defaultT
         company, kind: 'directory', field: 'name', matchedValue: company.name, approximate: false,
       })))
     }
-    if (literal.length > 128) return []
+    if (literal.length > maxQueryLength) return []
 
     const id = literal.toUpperCase().replace(/\s/g, '')
     if (/\d/.test(id)) {

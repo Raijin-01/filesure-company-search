@@ -1,0 +1,128 @@
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+
+import { preview } from 'vite'
+const folder = 'test-results'
+await mkdir(folder, { recursive: true })
+const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL ?? 'chrome' })
+let server
+try {
+  if (!process.argv.includes('--dev')) {
+    server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
+  }
+  const url = server ? server.resolvedUrls.local[0] : 'http://localhost:5173'
+  const page = await browser.newPage({ permissions: ['clipboard-read', 'clipboard-write'], reducedMotion: 'reduce' })
+  page.setDefaultTimeout(5000)
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  const input = page.getByRole('searchbox')
+  const rows = page.locator('.company')
+  const count = page.locator('.summary h2')
+  const button = name => page.getByRole('button', { name })
+  const state = page.getByLabel('State', { exact: true })
+  const status = page.getByLabel('Status', { exact: true })
+  const screenshot = name => page.screenshot({ path: folder + '/' + name + '.png' })
+  async function checkWidth() {
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+    assert.equal(overflow, 0)
+  }
+  await page.goto(url)
+  await input.waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  for (const [width, height] of [[1440,900],[1280,800],[768,1024],[390,844],[360,800]]) {
+    await page.setViewportSize({ width, height })
+    await input.fill('')
+    assert.match(await count.innerText(), /^600 companies/)
+    assert.equal(await rows.count(), 10)
+    await checkWidth()
+    await input.fill('Devgiri Agro')
+    await input.blur()
+    await page.mouse.move(1,1)
+    await page.evaluate(() => document.fonts.ready)
+    assert.equal(await rows.count(), 3)
+    await checkWidth()
+    await screenshot('directory-' + width)
+    console.log('Verified width', width)
+  }
+  await input.fill('')
+  await input.blur()
+  await screenshot('browse-mobile')
+  await input.fill('Harbourly Electricals Private Limited')
+  await page.locator('.reason').first().waitFor()
+  assert.match(await rows.nth(1).innerText(), /Formerly Harbourly Electricals/)
+  await rows.nth(1).locator('.disclose').click()
+  await page.locator('.details').waitFor()
+  await checkWidth()
+  await screenshot('historical-mobile')
+  await input.fill('U68945UP1997PTC109772')
+  assert.match(await rows.first().innerText(), /Approximate CIN match/)
+  await input.fill('Grinar Infra')
+  assert.match(await rows.first().innerText(), /Approximate name match/)
+  await input.fill('x'.repeat(10000))
+  await page.getByText('Search text is too long').waitFor()
+  await checkWidth()
+  await input.press('Escape')
+  assert.equal(await input.inputValue(), '')
+  await input.fill('zzqxv')
+  await page.getByText('No matching companies').waitFor()
+  await button('Clear search').first().click()
+  assert.equal(await input.inputValue(), '')
+  await button('Next').click()
+  await page.getByText('Page 2 of 60', { exact: true }).waitFor()
+  await state.selectOption('Delhi')
+  assert.equal(await page.locator('nav span').innerText(), 'Page 1 of 7')
+  await status.selectOption('Active')
+  assert.match(await count.innerText(), /^42 companies/)
+  await button('Next').click()
+  await input.fill('Devgiri Agro')
+  await page.getByText('No companies match these filters').waitFor()
+  await screenshot('restrictive-filters')
+  await button('Reset filters').click()
+  assert.equal(await rows.count(), 3)
+  await button('Clear search').click()
+  assert.equal(await page.locator('nav span').innerText(), 'Page 1 of 60')
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await input.fill('U68945UP1997PTC109727')
+  await input.press('Tab')
+  for (const locator of [button('Clear search'), state, status]) {
+    assert.ok(await locator.evaluate(el => el.matches(':focus-visible')))
+    await page.keyboard.press('Tab')
+  }
+  assert.ok(await rows.first().locator('.disclose').evaluate(el => el.matches(':focus-visible')))
+  await page.keyboard.press('Enter')
+  assert.match(await page.locator('.details').innerText(), /₹1,29,00,000/)
+  await page.keyboard.press('Space')
+  assert.equal(await page.locator('.details').count(), 0)
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
+  await page.getByText('Copied', { exact: true }).waitFor()
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'U68945UP1997PTC109727')
+  await input.fill('Eevrline Foods')
+  await rows.first().locator('.disclose').click()
+  await screenshot('historical-desktop')
+  assert.deepEqual(errors, [])
+  console.log('Verified filtering, paging, long input, empty results, aliases, suggestions, keyboard, copy and expansion')
+
+  // Exercise the lazy CSV import in both Vite development and production.
+  const dataUrl = /\/companies(?:\.csv\?.*|-[\w-]+\.js)$/
+  const failure = await browser.newPage()
+  failure.setDefaultTimeout(5000)
+  await failure.route(dataUrl, async route => {
+    await failure.getByText('Loading company records…').waitFor()
+    await route.fulfill({ contentType: 'text/javascript', body: "export default 'invalid'" })
+  })
+  await failure.goto(url, { waitUntil: 'domcontentloaded' })
+  await failure.getByRole('alert').waitFor()
+  await failure.screenshot({ path: folder + '/data-error.png' })
+  await failure.unroute(dataUrl)
+  await failure.getByRole('button', { name: 'Reload directory' }).click()
+  await failure.getByRole('searchbox').waitFor()
+  await failure.route(dataUrl, route => route.abort())
+  await failure.reload()
+  await failure.getByRole('alert').waitFor()
+  console.log('Verified loading, malformed CSV, retry and failed download')
+} finally {
+  await server?.close()
+  await browser.close()
+}
