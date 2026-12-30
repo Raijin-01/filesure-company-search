@@ -22,7 +22,7 @@ export function createSearch(companies: readonly Company[], threshold = defaultT
     }
     if (literal.length > maxQueryLength) return []
 
-    const id = literal.toUpperCase().replace(/\s/g, '')
+    const id = literal.toUpperCase().replace(/[^A-Z0-9]/g, '')
     if (/\d/.test(id)) {
       const exact = numbers.get(id)
       if (exact) return passes(exact, filters)

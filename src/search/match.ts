@@ -13,7 +13,7 @@ export function matchName(entry: Entry, literal: string, key: string, words: str
   if (entry.key.startsWith(key)) return 'prefix'
   const matches = words.every((word, i) => {
     if (entry.words.includes(word)) return true
-    const partial = words.length > 1 && i === words.length - 1 && word.length >= 3
+    const partial = i === words.length - 1 && word.length >= 3
     return partial && entry.words.some(candidate => candidate.startsWith(word))
   })
   if (matches) return 'tokens'
