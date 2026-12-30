@@ -52,3 +52,7 @@ React and TypeScript render the interface. Vite handles development and producti
 The latest check passed 130 tests and the production build. Earlier production browser checks covered 1440, 1280, 768, 390 and 360px in Chrome. See the [production review](docs/production-verification.md), [data analysis](docs/data-analysis.md) and [search robustness report](docs/search-robustness.md) for methodology and earlier measurements.
 
 Reproduce the search evaluations with `node scripts/evaluate.mjs` and `node scripts/robustness.mjs`. Their results describe the supplied dataset and test queries. Search can miss heavily misspelled names. Queries over 128 characters return no results. The directory reflects the supplied CSV and does not verify live registry records. Clipboard access depends on browser permissions and a secure context.
+
+## Live demo
+
+https://filesure-company-search-kappa-three.vercel.app/
